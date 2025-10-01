@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Code Cracker</title>
+  <style>
+    body {
+      font-family: monospace;
+      background: #111;
+      color: #0f0;
+      padding: 20px;
+      text-align: center;
+    }
+    input, button {
+      font-family: monospace;
+      padding: 8px 12px;
+      margin: 10px 4px;
+      border: none;
+      border-radius: 5px;
+    }
+    input {
+      width: 120px;
+      text-align: center;
+      background: #222;
+      color: #0f0;
+      font-size: 16px;
+    }
+    button {
+      background: #0f0;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .clue {
+      color: #ff0;
+      margin: 5px 0;
+    }
+    .correct {
+      color: #0f0;
+    }
+    .wrong {
+      color: #f00;
+    }
+    #log {
+      margin-top: 20px;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔐 Code Cracker</h1>
+  <p>Guess the secret code! Each digit is unique. Clues will help you.</p>
+  <p>Level: <span id="level">1</span></p>
+
+  <input type="text" id="guess" maxlength="6" placeholder="Enter code" autocomplete="off"/>
+  <button onclick="submitGuess()">Guess</button>
+
+  <div id="clues"></div>
+  <div id="log"></div>
+
+  <script>
+    let secretCode = '';
+    let level = 1;
+    let maxLength = 3;
+    const guessInput = document.getElementById('guess');
+    const cluesDiv = document.getElementById('clues');
+    const logDiv = document.getElementById('log');
+    const levelDisplay = document.getElementById('level');
+
+    function generateCode(length) {
+      const digits = [];
+      while (digits.length < length) {
+        const digit = Math.floor(Math.random() * 10).toString();
+        if (!digits.includes(digit)) digits.push(digit);
+      }
+      return digits.join('');
+    }
+
+    function newLevel() {
+      maxLength = 2 + level; // e.g. Level 1 = 3 digits
+      if (maxLength > 6) maxLength = 6;
+      secretCode = generateCode(maxLength);
+      cluesDiv.innerHTML = '';
+      logDiv.innerHTML = '';
+      levelDisplay.textContent = level;
+      guessInput.value = '';
+      guessInput.setAttribute('maxlength', maxLength);
+      guessInput.setAttribute('placeholder', `Enter ${maxLength}-digit code`);
+      console.log('[DEBUG] Code:', secretCode); // Optional: remove in production
+    }
+
+    function submitGuess() {
+      const guess = guessInput.value.trim();
+      if (guess.length !== secretCode.length || /[^0-9]/.test(guess)) {
+        cluesDiv.innerHTML = `<div class="wrong">❌ Invalid input. Use ${secretCode.length} unique digits.</div>`;
+        return;
+      }
+
+      if (new Set(guess).size !== guess.length) {
+        cluesDiv.innerHTML = `<div class="wrong">❌ Digits must be unique!</div>`;
+        return;
+      }
+
+      if (guess === secretCode) {
+        cluesDiv.innerHTML = `<div class="correct">✅ Correct! Advancing to level ${level + 1}!</div>`;
+        level++;
+        setTimeout(newLevel, 1500);
+        return;
+      }
+
+      const clue = getClue(guess, secretCode);
+      cluesDiv.innerHTML = `<div class="clue">${clue}</div>`;
+      logDiv.innerHTML += `<div>📝 You guessed: <strong>${guess}</strong> → ${clue}</div>`;
+      guessInput.value = '';
+    }
+
+    function getClue(guess, code) {
+      let correctPos = 0;
+      let correctDigit = 0;
+
+      for (let i = 0; i < guess.length; i++) {
+        if (guess[i] === code[i]) correctPos++;
+        else if (code.includes(guess[i])) correctDigit++;
+      }
+
+      let messages = [];
+
+      if (correctPos > 0) messages.push(`${correctPos} 🔒 correct & in position`);
+      if (correctDigit > 0) messages.push(`${correctDigit} 🔄 correct but wrong position`);
+      if (messages.length === 0) messages.push(`❌ No matches`);
+
+      return messages.join(' | ');
+    }
+
+    guessInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitGuess();
+    });
+
+    newLevel();
+  </script>
+</body>
+</html>
